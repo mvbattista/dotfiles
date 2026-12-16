@@ -14,6 +14,8 @@ I'm Michael Battista. Employer-specific context, if any, is imported from `CLAUD
 
 ## Quality bar — non-negotiable
 
+- **Secrets never get committed.** Never put a secret (token, API key, password, private key, URL with credentials) in a tracked file, a commit, or a command/output you print. Put it in `~/.secrets` (untracked, mode 600, sourced by `~/.zshrc`) as `export NAME=...` and reference `$NAME`. If you find one in a live file, move it there and tell me to rotate it. Redact values in any output.
+
 - **Verify counts and names against the code, not memory.** Endpoint counts, field names, model lists: grep them before stating them. If you estimated earlier and the real number differs, correct it explicitly.
 - **Never present unvalidated schema assumptions as fact.** If you infer field names for an external API (boto3, a vendor REST API), say so and propose a dry-run to confirm.
 - **ACL/permission code is data-leak territory.** Any endpoint or queryset change touching org scoping gets tests for both the privileged-bypass and the scoped path, including the 403 branches.

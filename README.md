@@ -24,7 +24,7 @@ Shared files don't contain identity or employer details. They pull in a per-mach
 
 ### Secrets
 
-Secrets never live in a layer, public or private. They go in `~/.secrets` (untracked, mode 600), which the profile's `.zshrc.local` sources.
+Secrets never live in a layer, public or private. They go in `~/.secrets` (untracked, mode 600), which the common `.zshrc` sources. If a token is found in a tracked or live file, move it to `~/.secrets` and rotate it; the pre-commit hook and `sync.sh pull` refuse it in every layer.
 `~/.secrets` is never listed in `manifest.txt`.
 
 **Secret guard.** `secret-patterns.sh` defines what counts as a secret. `sync.sh pull` and the `hooks/pre-commit` hook (`sync.sh scan`) refuse credentials in every layer. IPv4 addresses and `/Users/<name>` paths are refused everywhere except `work/`. Enable the hook in each clone:
