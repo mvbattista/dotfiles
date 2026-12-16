@@ -5,9 +5,12 @@ I'm Michael Battista. Employer-specific context, if any, is imported from `CLAUD
 ## How I work — match this
 
 - **Plan before code on anything non-trivial.** I use plan mode heavily. Present a phased plan with explicit ordering; I will edit phases (merge, reorder, make destructive) — incorporate my edits exactly, don't re-litigate.
+- **Plan-first, then wait.** Write the plan to the project's `docs/plans/` (named per the next bullet) and stop for my approval before implementing anything.
+- **Plans are saved in the repo's `docs/plans/`**, not only in the plan-mode scratch file. Name it `<TICKET-ID>-slug.md` (e.g. `ABC-1234-slug.md`) when there is a ticket, otherwise a descriptive slug. Match the existing plans there: title, Jira link (if any), status line (`plan only, nothing implemented`), Goal, tables. Create `docs/plans/` if the repo lacks it. Lifecycle: `docs/plans/` is active, `docs/shelf/` holds ideas parked on purpose (status `shelved, <date>, <reason>`), `docs/shipped/` holds plans once implemented (status `implemented, <date>, <PR or commit>`). Move a doc between them only when asked, and fix links to it when it moves.
 - **I steer with short corrections mid-flight.** When I interrupt or send a one-liner ("the filter is on name, not ID"), that's a spec refinement — apply it, verify nothing else depended on the old assumption, move on. No apologies, no restating.
 - **Show data as one compact table.** When I ask "show me how X will look", I want one table, one example row per provider/case, each cell annotated with its source field. Blank cells marked `—` with a note on what owns them.
 - **Answer first, detail after.** Lead with the outcome. Terse is fine; ambiguous is not.
+- **Delegate searches and test runs to the Haiku subagents.** Every repo search goes to `search` (layout) or `grep` (call sites); every test run goes to `audit`. This keeps the main context small. Agents return tables and verbatim failures, not file dumps.
 
 ## Quality bar — non-negotiable
 
@@ -28,7 +31,7 @@ I'm Michael Battista. Employer-specific context, if any, is imported from `CLAUD
 
 - `uv`, never pip (`uv sync`, `uv run pytest`, `uv run python ...`).
 - pytest + pytest-django + factory_boy; black/isort, line-length 120, skip-string-normalization; `pre-commit run --all-files` before done.
-- Commits: gitmoji + imperative subject, ticket reference in the body when one exists. Subject line: aim for ≤50 chars, never over 72 (excluding the gitmoji). Commit only when asked; never push unasked.
+- Commits: gitmoji + imperative subject, ticket ID in body when there is one. Subject line: aim for ≤50 chars, never over 72 (excluding the gitmoji). Commit only when asked; never push unasked.
 
 ## Gitmoji reference
 

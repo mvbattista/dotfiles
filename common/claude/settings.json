@@ -1,4 +1,7 @@
 {
+  "env": {
+    "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD": "1"
+  },
   "attribution": {
     "commit": "",
     "pr": ""
@@ -10,6 +13,10 @@
     ]
   },
   "model": "sonnet",
+  "advisorModel": "opus",
+  "worktree": {
+    "baseRef": "head"
+  },
   "hooks": {
     "Notification": [
       {
@@ -147,7 +154,9 @@
   },
   "enabledPlugins": {
     "caveman@caveman": true,
-    "frontend-design@claude-plugins-official": true
+    "frontend-design@claude-plugins-official": true,
+    "ponytail@ponytail": true,
+    "andrej-karpathy-skills@karpathy-skills": true
   },
   "extraKnownMarketplaces": {
     "caveman": {
@@ -161,8 +170,33 @@
         "source": "github",
         "repo": "letta-ai/claude-subconscious"
       }
+    },
+    "humanizer": {
+      "source": {
+        "source": "github",
+        "repo": "blader/humanizer"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/DietrichGebert/ponytail.git"
+      }
+    },
+    "karpathy-skills": {
+      "source": {
+        "source": "git",
+        "url": "https://github.com/forrestchang/andrej-karpathy-skills.git"
+      }
     }
   },
+  "outputStyle": "terse",
   "tui": "fullscreen",
-  "systemPrompt": "When creating a multi-step plan, write it to the project root as a Markdown file named <short-kebab-case-description>.md (e.g. auth-refactor.md) — do not use a generic name like plan.md. If a plan file for the current task already exists, overwrite it rather than creating a duplicate. After writing the file, tell me its path and wait for my go-ahead before touching any code."
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
+  "voiceEnabled": true,
+  "systemPrompt": "When creating a multi-step plan, write it to the project root as a Markdown file named <short-kebab-case-description>.md (e.g. auth-refactor.md) — do not use a generic name like plan.md. If a plan file for the current task already exists, overwrite it rather than creating a duplicate. After writing the file, tell me its path and wait for my go-ahead before touching any code.",
+  "switchModelsOnFlag": true
 }

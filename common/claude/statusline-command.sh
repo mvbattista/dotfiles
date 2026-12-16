@@ -42,7 +42,20 @@ venv_seg=""
 # context window usage
 used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
 ctx_seg=""
-[ -n "$used" ] && ctx_seg="$(printf '📊 %.0f%%' "$used")"
+if [ -n "$used" ]; then
+  used_int=$(printf '%.0f' "$used")
+  # <20 light blue, 20-59 default white, 60-80 yellow, >80 red
+  if [ "$used_int" -gt 80 ]; then
+    ctx_color=$'\033[91m'
+  elif [ "$used_int" -ge 60 ]; then
+    ctx_color=$'\033[93m'
+  elif [ "$used_int" -lt 20 ]; then
+    ctx_color=$'\033[96m'
+  else
+    ctx_color="$WHITE"
+  fi
+  ctx_seg="📊 ${ctx_color}${used_int}%${WHITE}"
+fi
 
 # claude.ai subscription rate-limit usage (5h / 7d), when present
 five=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
@@ -66,8 +79,9 @@ line="$folder_seg"
 printf '%s⚡️ %s%s' "$WHITE" "$line" "$RESET"
 
 # preserve the caveman plugin's badge (mode + savings), if active
-CAVEMAN_SCRIPT=$(ls -dt "$HOME"/.claude/plugins/cache/caveman/caveman/*/hooks/caveman-statusline.sh 2>/dev/null | head -1)
-if [ -f "$CAVEMAN_SCRIPT" ]; then
+# (cache dir is a version hash; pick the most recently modified install)
+CAVEMAN_SCRIPT=$(ls -t "$HOME"/.claude/plugins/cache/caveman/caveman/*/hooks/caveman-statusline.sh 2>/dev/null | head -n 1)
+if [ -n "$CAVEMAN_SCRIPT" ] && [ -f "$CAVEMAN_SCRIPT" ]; then
   caveman_out=$(printf '%s' "$input" | bash "$CAVEMAN_SCRIPT" 2>/dev/null)
   [ -n "$caveman_out" ] && printf ' %s' "$caveman_out"
 fi
