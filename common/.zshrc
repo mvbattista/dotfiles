@@ -106,6 +106,23 @@ fnp() { find . -name $1 -print ; }
 fnip() { find . -iname $1 -print ; }
 portkiller() { kill -9 `lsof -i TCP:"${1}" | grep LISTEN | awk '{print $2}'` ; }
 
+approver() {
+  local url="$1"
+  if [[ -z "$url" ]]; then
+    echo "Usage: approver <github-pr-url>" >&2
+    return 1
+  fi
+
+  if [[ "$url" =~ ^https?://github\.com/([^/]+/[^/]+)/pull/([0-9]+) ]]; then
+    local repo="${match[1]}" pr="${match[2]}"
+  else
+    echo "Not a valid GitHub PR URL: $url" >&2
+    return 1
+  fi
+
+  gh pr review "$pr" --approve -R "$repo" -b ":+1:"
+}
+
 show_virtual_env() {
   if [[ -n "$VIRTUAL_ENV_PROMPT" ]]; then
     echo "($(basename "$VIRTUAL_ENV_PROMPT")) "
@@ -168,6 +185,9 @@ export LC_ALL="en_US.UTF-8"
 export PATH="$HOME/.local/bin:$PATH"
 export PATH="/opt/homebrew/share/google-cloud-sdk/bin/:$PATH"
 export PATH="/Applications/PyCharm.app/Contents/MacOS:$PATH"
+
+# Secrets (untracked, mode 600): tokens live here, never in this file
+[ -f ~/.secrets ] && source ~/.secrets
 
 # Profile-specific config (work/personal), installed as ~/.zshrc.local by install.sh.
 # Sourced before the syntax-highlighting plugin, which must be loaded last.
