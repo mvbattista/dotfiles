@@ -1,6 +1,6 @@
 # Better diff and merge in `sync.sh`
 
-Status: approved 2026-12-21; phase 1 implemented (uncommitted), phases 2 to 4 not started
+Status: approved 2026-12-21; phase 1 implemented and committed, phase 2 implemented (uncommitted), phases 3 to 4 not started
 
 ## Goal
 
@@ -28,7 +28,7 @@ Tools on this machine: `git` (color, `--word-diff`), `vimdiff`, `meld`.
 | `check` (default) | One colored status line per manifest row: `ok`, `drift +N -M`, `missing in home`, `missing in repo`, `merged drift`. Same exit codes as today. |
 | `diff [path]` | Unified diff, repo (`-`) vs home (`+`), per drifted file. Directories diff per file. Merged JSON: `jq -S` both sides, then diff. |
 | Color | On when stdout is a tty; off for pipes or `NO_COLOR`; `--color=always` forces. Renderer = first available viewer in the chain below, ending at plain `git diff --no-index --color` / `diff -u`. |
-| Redaction | Every diff line matching `CRED_RE` (and `PUBLIC_RE` outside work) prints as `<redacted>`. Applied to both sides. |
+| Redaction | Every line matching `CRED_RE` prints as `<redacted:xxxx>` (4 hex of the line's sha1, so a changed secret still shows as a change). Applied to both sides, also before the `check` counts. `PUBLIC_RE` (paths, IPs) is not redacted: it would hide real differences on lines containing the home path. |
 | `merge [path]` | Per drifted file, prompt: `[d]iff  [p]ull home->repo  [i]nstall repo->home  [e]dit in the first available viewer that picks hunks (see Viewer chain)  [s]kip  [q]uit`. `p` keeps the existing refusal on secret patterns. `i` backs up to `~/.dotfiles-backup/<ts>/` like `install.sh`. Merged JSON offers only `d` and `e` (edit the layer files by hand). |
 | Hunk level | Picking hunks happens in the tool opened by `e`/`browse`: duodiff `D` hands the pair to its external tool, vimdiff does `do`/`dp` per hunk. |
 | `browse` (optional) | If `duodiff` is on PATH: stage normalized repo files and tracked home files into two scratch dirs and run `duodiff <repo-view> <home-view>`; its `D` key opens the pair in vimdiff/meld/difft. Else the chain falls to vimdiff . Secret redaction does not apply inside the TUI, so only tracked paths are staged and `~/.secrets` never is. |

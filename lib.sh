@@ -34,3 +34,19 @@ norm_tree() {
   cp -R "$1" "$2"
   find "$2" -type f ! -name .DS_Store | while IFS= read -r f; do norm_file "$f" "$f.norm" && mv "$f.norm" "$f"; done
 }
+
+# Replace every line matching ERE $2 in text file $1 with <redacted:xxxx> (first 4 hex of the line's sha1),
+# so a diff never prints a secret yet still shows when the secret changed. Binary files are left alone.
+redact_file() {
+  grep -qI . "$1" 2>/dev/null || return 0
+  grep -Eq "$2" "$1" || return 0
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    if printf '%s' "$line" | grep -Eq "$2"; then printf '<redacted:%s>\n' "$(printf '%s' "$line" | shasum | cut -c1-4)"; else printf '%s\n' "$line"; fi
+  done < "$1" > "$1.red" && mv "$1.red" "$1"
+}
+
+# Same for every file under a directory (or a single file). Usage: redact_any PATH ERE
+redact_any() {
+  if [ -d "$1" ]; then find "$1" -type f | while IFS= read -r f; do redact_file "$f" "$2"; done; else redact_file "$1" "$2"; fi
+}
