@@ -87,6 +87,7 @@ credentials and cloud/container config (`~/.aws`, `~/.kube`, `~/.docker`, `~/.co
 
 ## Setup scripts
 
+- `test-sync.sh`: tests `sync.sh` (check, diff, browse, merge) in a scratch repo copy and `$HOME` with stub viewers; never touches the real home.
 - `setup/mac/`: new-Mac bootstrap (`init.sh <personal|work> [computer-name]`); see `setup/mac/README.md`. Test it with `setup/mac/test-init.sh <profile>`, never by running `init.sh` directly (it installs real software).
 - `personal/raspberry-pi/`: Raspberry Pi setup scripts.
 - Homebrew packages: `common/Brewfile` (everywhere) plus `<profile>/Brewfile` (e.g. `personal/Brewfile`); `init.sh` runs both.

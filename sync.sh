@@ -182,7 +182,7 @@ if [ "$CMD" = browse ]; then
   exit 0
 fi
 
-[ "$CMD" != merge ] || [ -t 0 ] || { echo "merge needs a terminal (stdin is not a tty)" >&2; exit 2; }
+[ "$CMD" != merge ] || [ -t 0 ] || [ -n "${SYNC_ASSUME_TTY:-}" ] || { echo "merge needs a terminal (stdin is not a tty)" >&2; exit 2; }
 
 while read -r layer repo_path home_path flag <&3; do
   [ "$QUIT" = 0 ] || break

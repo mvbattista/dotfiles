@@ -1,6 +1,6 @@
 # Better diff and merge in `sync.sh`
 
-Status: approved 2026-12-21; phases 1 to 3 implemented and committed, phase 3b implemented (uncommitted), phase 4 not started
+Status: approved 2026-12-21; all phases implemented; phase 4 uncommitted. Not done: `.syncignore` (deferred), real duodiff run (not installed on this machine)
 
 ## Goal
 
