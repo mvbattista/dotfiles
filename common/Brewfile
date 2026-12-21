@@ -12,6 +12,7 @@ tap 'heroku/brew'  # not installed
 brew 'ack'
 brew 'autojump' # faster navigation through directories | not installed
 brew 'docker-compose'
+brew 'akunzai/tap/duodiff' # directory diff TUI used by sync.sh browse (3rd-party tap; full name trusts only this formula, Homebrew 6+)
 brew 'jq'
 brew 'zsh'
 
