@@ -47,7 +47,7 @@ git submodule update --init --checkout work   # work machines only; needs access
 |---|---|
 | `install.sh --profile personal\|work [--dry-run]` | repo -> home for `common` + the profile layer. Skips `work/` if the submodule isn't checked out |
 | `status.sh [--profile personal\|work] [--diff]` | read-only report of every manifest entry against home; `--diff` shows content differences |
-| `sync.sh check` | diff home vs repo per `manifest.txt`; non-zero exit on drift |
+| `sync.sh check` | one status line per tracked file (`ok`, `drift +N -M`, `missing-home`, `missing-repo`); `+` = lines only in home, `-` = only in repo. `$HOME` and `~` are expanded on both sides first, so templating is not drift. Colored on a tty; `--color=always\|never` or `NO_COLOR` override. Non-zero exit on drift |
 | `sync.sh pull` | copy drifted home files back into the repo; refuses secret-looking content; never commits or pushes |
 | `sync.sh push` | repo -> home (runs `install.sh` with the saved profile) |
 
