@@ -11,9 +11,9 @@ merged_json() {
   local base="$ROOT/common/$1" overlay="$ROOT/$PROFILE/${1%.json}.$PROFILE.json" out="$TMP/merged.json"
   command -v jq >/dev/null || { echo "jq is required for merged files" >&2; exit 1; }
   if layer_present "$PROFILE" && [ -f "$overlay" ]; then
-    jq -s '.[0] * .[1]' "$base" "$overlay" > "$out"
+    jq -s '.[0] * .[1]' "$base" "$overlay" > "$out" || return 1
   else
-    jq . "$base" > "$out"
+    jq . "$base" > "$out" || return 1
   fi
   echo "$out"
 }

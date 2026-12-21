@@ -46,11 +46,16 @@ git submodule update --init --checkout work   # work machines only; needs access
 | Command | What it does |
 |---|---|
 | `install.sh --profile personal\|work [--dry-run]` | repo -> home for `common` + the profile layer. Skips `work/` if the submodule isn't checked out |
+| `status.sh [--profile personal\|work] [--diff]` | read-only report of every manifest entry against home; `--diff` shows content differences |
 | `sync.sh check` | diff home vs repo per `manifest.txt`; non-zero exit on drift |
 | `sync.sh pull` | copy drifted home files back into the repo; refuses secret-looking content; never commits or pushes |
 | `sync.sh push` | repo -> home (runs `install.sh` with the saved profile) |
 
 `manifest.txt` rows: `layer  repo-path (relative to the layer dir)  home-path  [merge]`. Directories (such as Claude skills) are synced with rsync. A `merge` row is a JSON file built by deep-merging `common/<path>` with the profile overlay `<profile>/<path>` (`settings.json` + `settings.work.json`); objects merge and arrays replace, so don't split one array across layers. Merged files are checked by `sync.sh check` but never pulled automatically; edit the layer files by hand.
+
+`status.sh` uses the saved profile unless `--profile` is supplied. It compares file contents in the local checkout with `$HOME` (not permissions); it does not fetch or check GitHub for newer commits. With `--diff`, unified diffs show repository content as `-` and home content as `+`; directory entries found on only one side and binary differences are identified by name. Merged JSON is shown with sorted keys. Missing files and file/directory mismatches are reported by status only. **Diff output can expose sensitive content from home files**, so take care when sharing it. The script exits 0 when all entries match, 1 for differences, missing files, or an unavailable work layer, and 2 for invalid usage or comparison errors.
+
+Status and diff output are colored on interactive terminals. Set `NO_COLOR=1` to disable color; redirected output and `TERM=dumb` are always uncolored.
 
 ## Claude Code config
 
