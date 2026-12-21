@@ -1,6 +1,6 @@
 # Better diff and merge in `sync.sh`
 
-Status: approved 2026-12-21; phases 1 and 2 implemented and committed, phase 3 implemented (uncommitted), phases 3b and 4 not started
+Status: approved 2026-12-21; phases 1 to 3 implemented and committed, phase 3b implemented (uncommitted), phase 4 not started
 
 ## Goal
 
@@ -29,9 +29,9 @@ Tools on this machine: `git` (color, `--word-diff`), `vimdiff`, `meld`.
 | `diff [path]` | Unified diff, repo (`-`) vs home (`+`), per drifted file. Directories diff per file. Merged JSON: `jq -S` both sides, then diff. |
 | Color | On when stdout is a tty; off for pipes or `NO_COLOR`; `--color=always` forces. Renderer = first available viewer in the chain below, ending at plain `git diff --no-index --color` / `diff -u`. |
 | Redaction | Every line matching `CRED_RE` prints as `<redacted:xxxx>` (4 hex of the line's sha1, so a changed secret still shows as a change). Applied to both sides, also before the `check` counts. `PUBLIC_RE` (paths, IPs) is not redacted: it would hide real differences on lines containing the home path. |
-| `merge [path]` | Per drifted file, prompt: `[d]iff  [p]ull home->repo  [i]nstall repo->home  [e]dit (phase 3: vimdiff directly; phase 3b moves it onto the viewer chain)  [s]kip  [q]uit`. `p` keeps the existing refusal on secret patterns. `i` backs up to `~/.dotfiles-backup/<ts>/` like `install.sh`. Merged JSON offers only `d` and `e` (edit the layer files by hand). |
-| Hunk level | Picking hunks happens in the tool opened by `e`/`browse`: duodiff `D` hands the pair to its external tool, vimdiff does `do`/`dp` per hunk. |
-| `browse` (optional) | If `duodiff` is on PATH: stage normalized repo files and tracked home files into two scratch dirs and run `duodiff <repo-view> <home-view>`; its `D` key opens the pair in vimdiff/meld/difft. Else the chain falls to vimdiff . Secret redaction does not apply inside the TUI, so only tracked paths are staged and `~/.secrets` never is. |
+| `merge [path]` | Per drifted file, prompt: `[d]iff  [p]ull home->repo  [i]nstall repo->home  [e]dit (first available file viewer in the chain)  [s]kip  [q]uit`. `p` keeps the existing refusal on secret patterns. `i` backs up to `~/.dotfiles-backup/<ts>/` like `install.sh`. Merged JSON offers only `d` and `e` (edit the layer files by hand). |
+| Hunk level | Picking hunks happens in the tool `merge`'s `e` opens, on the real files: duodiff stages and saves hunks natively, vimdiff does `do`/`dp`. |
+| `browse` (optional) | If `duodiff` is on PATH: stage normalized repo files and tracked home files into two scratch dirs and run `duodiff <repo-view> <home-view>`. View only (edits to staged copies are lost; duodiff does not follow symlinks, so real files cannot be staged by link). With no directory viewer it says so and points to `merge`. Staged copies go through the same normalization and credential redaction as `diff`, and only tracked paths are staged (`~/.secrets` never is). |
 | Known differences | Optional `ignore` column or `.syncignore` for intentional repo-vs-home differences (identity lines in `.gitconfig`). Decide after seeing the normalized output. |
 
 ## Viewer chain (reorderable)
@@ -42,12 +42,12 @@ Default order: `duodiff`, `vimdiff`. Defined once as one array at the top of `sy
 VIEWERS=(duodiff vimdiff)   # first available wins; override per run: DOTFILES_VIEWERS="vimdiff duodiff"
 ```
 
-Each viewer is a small block of two functions (`<name>_have`, `<name>_run`), so a viewer is added, removed or reordered without touching the others.
+Each viewer is a small block of two functions (`<name>_have MODE`, `<name>_run MODE LEFT RIGHT`, MODE = `dirs` or `files`), so a viewer is added, removed or reordered without touching the others.
 
 | Viewer | Detect | Scope | Picks hunks |
 |---|---|---|---|
-| duodiff | `command -v duodiff` | directory pair (`browse`) | via its `D` key, in the external tool it opens |
-| vimdiff | `command -v vimdiff` (already at `/usr/bin`) | per-file | yes (`do`/`dp`) |
+| duodiff | `command -v duodiff` | directory pair (`browse`, view only) and file pair (`merge` edit) | yes, natively: stage hunks and save, copy blocks or whole files with `L`/`R`; its `D` key hands the pair to an external tool |
+| vimdiff | `command -v vimdiff` (already at `/usr/bin`) | file pair (`merge` edit) | yes (`do`/`dp`) |
 
 Assumption: the script runs on machines already set up by `setup/mac/init.sh`, which installs `duodiff` through `common/Brewfile`. `sync.sh` never installs anything and never calls `brew`. Resolution per run: walk the chain and use the first viewer that is on PATH; if none of the preferred ones is found, say so in one line and use vimdiff. Getting packages onto a machine is a separate project: see [brew-sync](brew-sync.md).
 

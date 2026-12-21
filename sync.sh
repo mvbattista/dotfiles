@@ -2,6 +2,7 @@
 # Keep $HOME and this repo aligned, per manifest.txt.
 #   sync.sh check   status per tracked file (colored on a tty; --color=always|never, NO_COLOR); non-zero exit on drift
 #   sync.sh diff [filter]   colored unified diff per drifted file (repo -, home +); secrets redacted
+#   sync.sh browse [filter] side-by-side directory view of normalized repo vs home files (first viewer in VIEWERS)
 #   sync.sh merge [filter]  per drifted file: view diff, pull to repo, install to home, or edit in vimdiff
 #   sync.sh pull    copy drifted home files back into the repo (never commits or pushes)
 #   sync.sh push    repo -> home (runs install.sh)
@@ -21,6 +22,28 @@ for a in "$@"; do case "$a" in --color=always) COLOR=always ;; --color=never) CO
 
 # credentials are refused everywhere; machine/internal details only outside the private work layer
 pattern_for() { if [ "$1" = work ]; then echo "$CRED_RE"; else echo "$CRED_RE|$PUBLIC_RE"; fi; }
+
+# Viewer chain: first viewer that supports the mode wins. Reorder by moving a word, or per run with
+# DOTFILES_VIEWERS="vimdiff duodiff". A viewer is two functions: <name>_have MODE, <name>_run MODE LEFT RIGHT.
+# MODE is dirs (browse) or files (merge's edit). duodiff stages and saves hunks itself; vimdiff uses do/dp.
+VIEWERS=(duodiff vimdiff)
+[ -z "${DOTFILES_VIEWERS:-}" ] || read -r -a VIEWERS <<< "$DOTFILES_VIEWERS"
+duodiff_have() { command -v duodiff >/dev/null; }
+duodiff_run() { duodiff "$2" "$3"; }
+vimdiff_have() { [ "$1" = files ] && command -v vimdiff >/dev/null; }
+vimdiff_run() { vimdiff "$2" "$3"; }
+# pick_viewer MODE: prints the chosen viewer; says so when it is not the first choice. Non-zero if none.
+pick_viewer() {
+  local v
+  for v in "${VIEWERS[@]}"; do
+    declare -F "${v}_have" >/dev/null || continue
+    if "${v}_have" "$1"; then
+      [ "$v" = "${VIEWERS[0]}" ] || echo "note: ${VIEWERS[0]} not available for $1; using $v" >&2
+      echo "$v"; return 0
+    fi
+  done
+  return 1
+}
 
 if [ "$CMD" = scan ]; then
   top="$(git rev-parse --show-toplevel)"
@@ -45,24 +68,31 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 # shellcheck source=lib.sh
 . "$ROOT/lib.sh"
 
-case "$CMD" in check|diff|merge|pull) ;; *) echo "usage: sync.sh check|diff|merge|pull|push|scan [filter] [--color=always|never]" >&2; exit 2 ;; esac
+case "$CMD" in check|diff|browse|merge|pull) ;; *) echo "usage: sync.sh check|diff|browse|merge|pull|push|scan [filter] [--color=always|never]" >&2; exit 2 ;; esac
 
 if [ "$COLOR" != never ] && [ -z "${NO_COLOR:-}" ] && { [ "$COLOR" = always ] || [ -t 1 ]; }; then
   RED=$'\e[31m'; GRN=$'\e[32m'; YEL=$'\e[33m'; DIM=$'\e[2m'; RST=$'\e[0m'
 else RED=; GRN=; YEL=; DIM=; RST=; fi
 row() { printf '%s%-13s%s %s' "$1" "$2" "$RST" "$3"; [ -z "${4:-}" ] || printf ' %s%s%s' "$DIM" "$4" "$RST"; echo; }
 
+# stage_side SRC OUT [json]: write a normalized, credential-redacted copy of SRC at OUT.
+stage_side() {
+  mkdir -p "$(dirname "$2")"
+  if [ "${3:-}" = json ]; then jq -S . "$1" > "$2" 2>/dev/null || : > "$2"
+  elif [ -d "$1" ]; then norm_tree "$1" "$2"
+  else norm_file "$1" "$2"; fi
+  redact_any "$2" "$CRED_RE"
+}
+
 # compare REPO_PATH HOME_PATH NAME [json]: sets KIND (ok|drift), ADD (lines only in home), DEL (only in repo).
-# Both sides are normalized ($HOME / ~ expanded) and credential lines redacted, staged at
-# $TMP/n/{repo,home}/NAME so `diff` can print them with clean headers.
+# Both sides are staged (see stage_side) at $STAGE/{repo,home}/NAME so `diff` can print them with clean headers.
+STAGE="$TMP/n"
 compare() {
-  local a="$TMP/n/repo/$3" b="$TMP/n/home/$3" d
-  rm -rf "$TMP/n"; mkdir -p "$(dirname "$a")" "$(dirname "$b")"; ADD=0; DEL=0
-  if [ "${4:-}" = json ]; then jq -S . "$1" > "$a"; jq -S . "$2" > "$b" 2>/dev/null || : > "$b"
-  elif [ -d "$1" ] && [ -d "$2" ]; then norm_tree "$1" "$a"; norm_tree "$2" "$b"
-  elif [ -f "$1" ] && [ -f "$2" ]; then norm_file "$1" "$a"; norm_file "$2" "$b"
-  else KIND=drift; return; fi
-  redact_any "$a" "$CRED_RE"; redact_any "$b" "$CRED_RE"
+  local a="$STAGE/repo/$3" b="$STAGE/home/$3" d
+  [ -n "${KEEP_STAGE:-}" ] || rm -rf "$STAGE"
+  ADD=0; DEL=0
+  if { [ -d "$1" ] && [ -d "$2" ]; } || { [ -f "$1" ] && [ -f "$2" ]; } || [ "${4:-}" = json ]; then :; else KIND=drift; return; fi
+  stage_side "$1" "$a" "${4:-}"; stage_side "$2" "$b" "${4:-}"
   if d="$(diff -ruN "$a" "$b" 2>&1)"; then KIND=ok; return; fi
   KIND=drift
   read -r ADD DEL < <(printf '%s\n' "$d" | awk '/^\+\+\+ /||/^--- /{next} /^\+/{a++} /^-/{r++} END{print a+0, r+0}')
@@ -71,7 +101,7 @@ compare() {
 # Print the staged diff for NAME (after compare). Color follows the same switch as the status rows.
 show_diff() {
   local c=never; [ -n "$GRN" ] && c=always
-  ( cd "$TMP/n" && git --no-pager diff --no-index --no-prefix --color="$c" "repo/$1" "home/$1" ) || true
+  ( cd "$STAGE" && git --no-pager diff --no-index --no-prefix --color="$c" "repo/$1" "home/$1" ) || true
 }
 
 BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
@@ -105,7 +135,7 @@ merge_prompt() {
       merged) opts="[d]iff  [e]dit layer files  [s]kip  [q]uit" ;;
       nohome) opts="[i]nstall repo->home  [s]kip  [q]uit" ;;
       norepo) opts="[p]ull home->repo  [s]kip  [q]uit" ;;
-      *)      opts="[d]iff  [p]ull home->repo  [i]nstall repo->home$([ -f "$dst" ] && echo '  [e]dit in vimdiff' || true)  [s]kip  [q]uit" ;;
+      *)      opts="[d]iff  [p]ull home->repo  [i]nstall repo->home$([ -f "$dst" ] && echo "  [e]dit in $(pick_viewer files 2>/dev/null || echo viewer)" || true)  [s]kip  [q]uit" ;;
     esac
     printf '  %s\n  %s > ' "$name" "$opts"
     read -r ans || { QUIT=1; return; }
@@ -120,8 +150,8 @@ merge_prompt() {
            "${EDITOR:-vi}" "$ROOT/common/$repo_path" $([ -f "$overlay" ] && echo "$overlay" || true)
            echo "  layer files edited by hand; re-run to see the new status"; return
          elif [ "$kind" = drift ] && [ -f "$dst" ] && [ -f "$src" ]; then
-           command -v vimdiff >/dev/null || { echo "  vimdiff not found"; continue; }
-           vimdiff "$src" "$dst" || true
+           v="$(pick_viewer files)" || { echo "  no file viewer found (${VIEWERS[*]})"; continue; }
+           "${v}_run" files "$src" "$dst" || true
            grep -EIq "$(pattern_for "$layer")" "$src" && echo "  warning: repo file now matches the secret/machine pattern; the commit hook will refuse it"
            compare "$src" "$dst" "$name"
            if [ "$KIND" = ok ]; then echo "  now in sync"; return; fi
@@ -133,6 +163,24 @@ merge_prompt() {
     esac
   done
 }
+
+if [ "$CMD" = browse ]; then
+  KEEP_STAGE=1; STAGE="$TMP/view"; mkdir -p "$STAGE/repo" "$STAGE/home"
+  while read -r layer repo_path home_path flag <&3; do
+    case "$layer" in ''|\#*) continue ;; esac
+    [ "$layer" = common ] || [ "$layer" = "$PROFILE" ] || continue
+    layer_present "$layer" || continue
+    dst="${home_path/#\~/$HOME}"; name="$layer/$repo_path"
+    case "$name" in *"$FILTER"*) ;; *) continue ;; esac
+    if [ "${flag:-}" = merge ]; then src="$(merged_json "$repo_path")"; j=json; else src="$ROOT/$layer/$repo_path"; j=; fi
+    [ ! -e "$src" ] || stage_side "$src" "$STAGE/repo/$name" "$j"
+    [ ! -e "$dst" ] || stage_side "$dst" "$STAGE/home/$name" "$j"
+  done 3< "$MANIFEST"
+  v="$(pick_viewer dirs)" || { echo "no directory viewer found (${VIEWERS[*]}); duodiff comes from common/Brewfile. Use 'sync.sh merge' for per-file vimdiff." >&2; exit 1; }
+  echo "view only: staged copies, \$HOME and ~ expanded, credential lines redacted; edits here are not saved. Use 'sync.sh merge' to change files."
+  "${v}_run" dirs "$STAGE/repo" "$STAGE/home"
+  exit 0
+fi
 
 [ "$CMD" != merge ] || [ -t 0 ] || { echo "merge needs a terminal (stdin is not a tty)" >&2; exit 2; }
 
