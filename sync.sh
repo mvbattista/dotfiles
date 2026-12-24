@@ -3,7 +3,7 @@
 #   sync.sh check   status per tracked file (colored on a tty; --color=always|never, NO_COLOR); non-zero exit on drift
 #   sync.sh diff [filter]   colored unified diff per drifted file (repo -, home +); secrets redacted
 #   sync.sh browse [filter] side-by-side directory view of normalized repo vs home files (first viewer in VIEWERS)
-#   sync.sh merge [filter]  per drifted file: view diff, pull to repo, install to home, or edit in vimdiff
+#   sync.sh merge [filter]  per drifted file: view diff, pull to repo, install to home, or edit in a viewer
 #   sync.sh pull    copy drifted home files back into the repo (never commits or pushes)
 #   sync.sh push    repo -> home (runs install.sh)
 #   sync.sh scan    refuse staged content that looks like a secret (run by hooks/pre-commit)
@@ -25,9 +25,11 @@ pattern_for() { if [ "$1" = work ]; then echo "$CRED_RE"; else echo "$CRED_RE|$P
 
 # Viewer chain: first viewer that supports the mode wins. Reorder by moving a word, or per run with
 # DOTFILES_VIEWERS="vimdiff duodiff". A viewer is two functions: <name>_have MODE, <name>_run MODE LEFT RIGHT.
-# MODE is dirs (browse) or files (merge's edit). duodiff stages and saves hunks itself; vimdiff uses do/dp.
-VIEWERS=(duodiff vimdiff)
+# MODE is dirs (browse) or files (merge's edit).
+VIEWERS=(meld duodiff vimdiff)
 [ -z "${DOTFILES_VIEWERS:-}" ] || read -r -a VIEWERS <<< "$DOTFILES_VIEWERS"
+meld_have() { command -v meld >/dev/null; }
+meld_run() { meld "$2" "$3"; }
 duodiff_have() { command -v duodiff >/dev/null; }
 duodiff_run() { duodiff "$2" "$3"; }
 vimdiff_have() { [ "$1" = files ] && command -v vimdiff >/dev/null; }
@@ -151,7 +153,10 @@ merge_prompt() {
            echo "  layer files edited by hand; re-run to see the new status"; return
          elif [ "$kind" = drift ] && [ -f "$dst" ] && [ -f "$src" ]; then
            v="$(pick_viewer files)" || { echo "  no file viewer found (${VIEWERS[*]})"; continue; }
-           "${v}_run" files "$src" "$dst" || true
+           if ! "${v}_run" files "$src" "$dst"; then
+             echo "  $v failed; no changes were assumed" >&2
+             continue
+           fi
            grep -EIq "$(pattern_for "$layer")" "$src" && echo "  warning: repo file now matches the secret/machine pattern; the commit hook will refuse it"
            compare "$src" "$dst" "$name"
            if [ "$KIND" = ok ]; then echo "  now in sync"; return; fi
@@ -176,7 +181,7 @@ if [ "$CMD" = browse ]; then
     [ ! -e "$src" ] || stage_side "$src" "$STAGE/repo/$name" "$j"
     [ ! -e "$dst" ] || stage_side "$dst" "$STAGE/home/$name" "$j"
   done 3< "$MANIFEST"
-  v="$(pick_viewer dirs)" || { echo "no directory viewer found (${VIEWERS[*]}); duodiff comes from common/Brewfile. Use 'sync.sh merge' for per-file vimdiff." >&2; exit 1; }
+  v="$(pick_viewer dirs)" || { echo "no directory viewer found (${VIEWERS[*]}); meld and duodiff come from common/Brewfile. Use 'sync.sh merge' for per-file viewing." >&2; exit 1; }
   echo "view only: staged copies, \$HOME and ~ expanded, credential lines redacted; edits here are not saved. Use 'sync.sh merge' to change files."
   "${v}_run" dirs "$STAGE/repo" "$STAGE/home"
   exit 0

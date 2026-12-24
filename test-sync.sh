@@ -11,7 +11,14 @@ FAKE="ghp_$(printf 'Z%.0s' $(seq 24))"   # obviously fake; exists only in the sc
 NAME="MY_API_TO""KEN"   # split so this file itself does not trip the secret guard
 pass=0; fail=0
 
-# stubs: duodiff records what it was given; vimdiff acts like "take the home side" (do on every hunk)
+# Stubs record the chosen viewer; file comparisons simulate taking the home side.
+cat > "$STUBS/meld" <<STUB
+#!/bin/sh
+echo "meld \$#" > "$W/meld.log"
+if [ "\${MELD_FAIL:-}" = 1 ]; then exit 1; fi
+if [ -d "\$2" ]; then grep -rh "redacted:" "\$2" > "$W/meld-home.txt"; grep -rl "$FAKE" "\$2" > "$W/meld-leak.txt"; else cp "\$2" "\$1"; fi
+true
+STUB
 cat > "$STUBS/duodiff" <<STUB
 #!/bin/sh
 echo "duodiff \$#" > "$W/duodiff.log"
@@ -78,8 +85,15 @@ printf 'p\n' | S merge sounds --color=never >/dev/null 2>&1
 check "merge pulls directory" test -f "$R/common/claude/sounds/extra.txt"
 reset_home; echo '" local edit' >> "$H/.vimrc"
 out="$(printf 'e\n' | S merge vimrc --color=never 2>&1)"
-check "edit uses first viewer (duodiff stub)" test -f "$W/duodiff.log"
+check "edit uses first viewer (meld stub)" test -f "$W/meld.log"
 check "edit reports sync" has "$out" 'now in sync'
+reset_home; echo '" local edit' >> "$H/.vimrc"; rm -f "$W/meld.log" "$W/duodiff.log"
+out="$(printf 'e\n' | env DOTFILES_VIEWERS="duodiff meld vimdiff" HOME="$H" PATH="$STUBS:$PATH" SYNC_ASSUME_TTY=1 "$R/sync.sh" merge vimrc --color=never 2>&1)"
+check "override puts duodiff first" test -f "$W/duodiff.log"
+check "override does not invoke meld" test ! -f "$W/meld.log"
+reset_home; echo '" local edit' >> "$H/.vimrc"
+out="$(printf 'e\nq\n' | env MELD_FAIL=1 HOME="$H" PATH="$STUBS:$PATH" SYNC_ASSUME_TTY=1 "$R/sync.sh" merge vimrc --color=never 2>&1)"
+check "meld failures are reported" has "$out" 'meld failed'
 reset_home; echo '" local edit' >> "$H/.vimrc"; rm -f "$W/duodiff.log"
 out="$(printf 'e\n' | env DOTFILES_VIEWERS="vimdiff duodiff" HOME="$H" PATH="$STUBS:$PATH" SYNC_ASSUME_TTY=1 "$R/sync.sh" merge vimrc --color=never 2>&1)"
 check "override puts vimdiff first" test ! -f "$W/duodiff.log"
@@ -87,9 +101,12 @@ check "override puts vimdiff first" test ! -f "$W/duodiff.log"
 # --- browse
 reset_home; printf 'export %s=%s\n' "$NAME" "$FAKE" >> "$H/.vimrc"
 S browse >/dev/null 2>&1
-check "browse runs viewer on two dirs" grep -q 'duodiff 2' "$W/duodiff.log"
-check "browse view is redacted" grep -q 'redacted:' "$W/duodiff-home.txt"
-check "browse view has no token" test ! -s "$W/duodiff-leak.txt"
+check "browse runs meld on two dirs" grep -q 'meld 2' "$W/meld.log"
+check "browse view is redacted" grep -q 'redacted:' "$W/meld-home.txt"
+check "browse view has no token" test ! -s "$W/meld-leak.txt"
+out="$(env DOTFILES_VIEWERS="unavailable duodiff" HOME="$H" PATH="$STUBS:$PATH" "$R/sync.sh" browse 2>&1)"
+check "browse falls back from an unavailable viewer" has "$out" 'unavailable not available for dirs; using duodiff'
+check "fallback uses duodiff" grep -q 'duodiff 2' "$W/duodiff.log"
 out="$(env DOTFILES_VIEWERS="vimdiff duodiff" HOME="$H" PATH="$STUBS:$PATH" "$R/sync.sh" browse 2>&1)"
 check "browse falls through with a note" has "$out" 'vimdiff not available for dirs; using duodiff'
 out="$(env DOTFILES_VIEWERS="vimdiff" HOME="$H" PATH="$STUBS:$PATH" "$R/sync.sh" browse 2>&1)"; rc=$?
