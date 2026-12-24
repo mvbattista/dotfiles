@@ -163,9 +163,6 @@ setopt HIST_FIND_NO_DUPS
 setopt HIST_REDUCE_BLANKS
 
 export HOMEBREW_NO_INSTALL_CLEANUP=TRUE
-export USE_GKE_GCLOUD_AUTH_PLUGIN=True
-source "$(brew --prefix)/share/google-cloud-sdk/path.zsh.inc"
-source "$(brew --prefix)/share/google-cloud-sdk/completion.zsh.inc"
 
 export LC_ALL="en_US.UTF-8"
 export PATH="$HOME/.local/bin:$PATH"
