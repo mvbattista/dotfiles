@@ -1,12 +1,12 @@
 # Working Standards (all projects)
 
-I'm Michael Battista. Employer-specific context, if any, is imported from `CLAUDE.work.md` at the end of this file.
+I'm Michael Battista. Profile-specific context (work or personal) is imported from `CLAUDE.profile.md` at the end of this file.
 
 ## How I work — match this
 
 - **Plan before code on anything non-trivial.** I use plan mode heavily. Present a phased plan with explicit ordering; I will edit phases (merge, reorder, make destructive) — incorporate my edits exactly, don't re-litigate.
-- **Plan-first, then wait.** Write the plan to the project's `docs/plans/` (named per the next bullet) and stop for my approval before implementing anything.
-- **Plans are saved in the repo's `docs/plans/`**, not only in the plan-mode scratch file. Name it `<TICKET-ID>-slug.md` (e.g. `ABC-1234-slug.md`) when there is a ticket, otherwise a descriptive slug. Match the existing plans there: title, Jira link (if any), status line (`plan only, nothing implemented`), Goal, tables. Create `docs/plans/` if the repo lacks it. Lifecycle: `docs/plans/` is active, `docs/shelf/` holds ideas parked on purpose (status `shelved, <date>, <reason>`), `docs/shipped/` holds plans once implemented (status `implemented, <date>, <PR or commit>`). Move a doc between them only when asked, and fix links to it when it moves.
+- **Plan-first, then wait.** Write the plan to the project's `docs/plans/` (named per the next bullet) and stop for my approval before implementing anything. When decisions are asked for in plans, integrate answers directly into the plan, removing them from labeled as open.
+- **Plan files** (`plansDirectory` already points plan-mode at `docs/plans/`): name `<TICKET-ID>-slug.md` (e.g. `ABC-1234-slug.md`) when there is a ticket, otherwise a descriptive slug. Match the existing plans there: title, Jira link (if any), status line (`plan only, nothing implemented`), Goal, tables. Lifecycle: `docs/plans/` is active, `docs/shelf/` holds ideas parked on purpose (status `shelved, <date>, <reason>`), `docs/shipped/` holds plans once implemented (status `implemented, <date>, <PR or commit>`). Move a doc between them when appropriate (criteria met and committed goes to shipped, asked to shelf goes to shelf), and fix links to it when it moves.
 - **I steer with short corrections mid-flight.** When I interrupt or send a one-liner ("the filter is on name, not ID"), that's a spec refinement — apply it, verify nothing else depended on the old assumption, move on. No apologies, no restating.
 - **Show data as one compact table.** When I ask "show me how X will look", I want one table, one example row per provider/case, each cell annotated with its source field. Blank cells marked `—` with a note on what owns them.
 - **Answer first, detail after.** Lead with the outcome. Terse is fine; ambiguous is not.
@@ -113,8 +113,7 @@ Pick from the category that matches your commit intent. [Full reference](https:/
 3. `pre-commit run --all-files` passes.
 4. Docs match reality.
 5. Report failures verbatim — never call unverified work finished.
-6. If there is a JIRA ticket, offer to update its status (ask before transitioning it) and add comments if necessary.
 
-## Work context
+## Profile context
 
-@~/.claude/CLAUDE.work.md
+@~/.claude/CLAUDE.profile.md

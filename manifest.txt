@@ -19,7 +19,8 @@ common claude/statusline-command.sh ~/.claude/statusline-command.sh
 common claude/sounds ~/.claude/sounds
 common claude/skills/grill-me ~/.claude/skills/grill-me
 common claude/skills/safe-migration ~/.claude/skills/safe-migration
-work claude/CLAUDE.work.md ~/.claude/CLAUDE.work.md
+work claude/CLAUDE.profile.md ~/.claude/CLAUDE.profile.md
+personal claude/CLAUDE.profile.md ~/.claude/CLAUDE.profile.md
 work claude/skills/ship-branch ~/.claude/skills/ship-branch
 work claude/skills/jira-update ~/.claude/skills/jira-update
 work claude/skills/provider-replicate ~/.claude/skills/provider-replicate
@@ -27,4 +28,4 @@ work claude/skills/schema-sync ~/.claude/skills/schema-sync
 work claude/skills/sync-preview ~/.claude/skills/sync-preview
 common claude/agents/grep.md ~/.claude/agents/grep.md
 common claude/agents/search.md ~/.claude/agents/search.md
-work claude/agents/audit.md ~/.claude/agents/audit.md
+common claude/agents/audit.md ~/.claude/agents/audit.md

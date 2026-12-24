@@ -66,7 +66,7 @@ Status and diff output are colored on interactive terminals. Set `NO_COLOR=1` to
 
 | Item | Layer | Notes |
 |---|---|---|
-| `CLAUDE.md` | common | working standards; imports `~/.claude/CLAUDE.work.md` at the end (work layer supplies it; on other profiles the import has nothing to load) |
+| `CLAUDE.md` | common | working standards; imports `~/.claude/CLAUDE.profile.md` at the end (each profile layer supplies its own `claude/CLAUDE.profile.md`) |
 | `settings.json` | common, merged | hooks, status line, plugins, model. The `work` overlay adds `autoMode`. Paths use `$HOME` |
 | `statusline-command.sh`, `sounds/` | common | hook sounds are played with macOS `afplay`; the iTerm status hook needs iTerm's `cc-status` utility |
 | `skills/` | common (generic) / work (org-specific) | one directory per skill |
