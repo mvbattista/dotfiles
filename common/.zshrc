@@ -138,21 +138,25 @@ PROMPT='$(show_virtual_env)➜ ⚡ %F{cyan}%c%f $ '
 RPROMPT='$(git_prompt_info)'
 ZLE_RPROMPT_INDENT=0
 
-export VIRTUALENVWRAPPER_PYTHON="/usr/local/bin/python3"
-# set where virutal environments will live
-export WORKON_HOME=$HOME/.virtualenvs
-# ensure all new environments are isolated from the site-packages directory
-export VIRTUALENVWRAPPER_VIRTUALENV_ARGS='--no-site-packages'
-# use the same directory for virtualenvs as virtualenvwrapper
-export PIP_VIRTUALENV_BASE=$WORKON_HOME
-# makes pip detect an active virtualenv and install to it
-export PIP_RESPECT_VIRTUALENV=true
+# virtualenvwrapper disabled 2026-12-23: never sourced (block below was already commented out),
+# VIRTUALENVWRAPPER_PYTHON pointed at the Intel Homebrew path (/usr/local/bin) on an Apple Silicon Mac,
+# the module was not installed, and uv replaces it (uv venv / uv run).
+# export VIRTUALENVWRAPPER_PYTHON="/usr/local/bin/python3"
+# # set where virutal environments will live
+# export WORKON_HOME=$HOME/.virtualenvs
+# # ensure all new environments are isolated from the site-packages directory (flag obsolete in modern virtualenv)
+# export VIRTUALENVWRAPPER_VIRTUALENV_ARGS='--no-site-packages'
+# # use the same directory for virtualenvs as virtualenvwrapper
+# export PIP_VIRTUALENV_BASE=$WORKON_HOME
+# # makes pip detect an active virtualenv and install to it
+# export PIP_RESPECT_VIRTUALENV=true
 # if [[ -r /usr/local/bin/virtualenvwrapper.sh ]]; then
 #     source /usr/local/bin/virtualenvwrapper.sh
 # else
 #     echo "WARNING: Can't find virtualenvwrapper.sh"
 # fi
-export POETRY_VIRTUALENVS_PATH=$WORKON_HOME
+# Poetry kept the old WORKON_HOME location; literal path since WORKON_HOME is no longer set
+export POETRY_VIRTUALENVS_PATH=$HOME/.virtualenvs
 export VIRTUAL_ENV_DISABLE_PROMPT=1
 
 # For autoenv
