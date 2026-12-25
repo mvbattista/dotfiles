@@ -39,8 +39,8 @@ brew 'tree' # (creates terminal tree of directories and websites) | not installe
 
 ## Dev Utilities
 brew 'awscli'
-brew 'diff-so-fancy'
 brew 'git'
+brew 'git-delta'
 brew 'heroku'  # not installed
 brew 'mysql'
 brew 'node'

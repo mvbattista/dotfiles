@@ -60,6 +60,8 @@ git submodule update --init --checkout work   # work machines only; needs access
 
 Status and diff output are colored on interactive terminals. Set `NO_COLOR=1` to disable color; redirected output and `TERM=dumb` are always uncolored.
 
+The shared Git config uses `git-delta` in diff-so-fancy emulation mode. Install the `git-delta` Homebrew formula before using the config; `sync.sh diff` bypasses Git's pager.
+
 ## Claude Code config
 
 `~/.claude` is tracked selectively under `claude/` in each layer:

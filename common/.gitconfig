@@ -1,3 +1,6 @@
+[user]
+	name = Michael V. Battista
+	email = github@mvbattista.com
 [alias]
 	tree = log --graph --oneline --decorate --all
 	graph = log --graph --oneline --decorate
@@ -5,11 +8,20 @@
 
 [core]
 	excludesfile = ~/.gitignore_global
+	pager = delta
+
+[interactive]
+	diffFilter = delta --color-only
+
+[delta]
+	diff-so-fancy = true
+
 [filter "lfs"]
+	required = true
 	clean = git-lfs clean -- %f
 	smudge = git-lfs smudge -- %f
 	process = git-lfs filter-process
-	required = true
+
 [init]
 	defaultBranch = main
 
